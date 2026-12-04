@@ -61,10 +61,18 @@
 
               # Move deleted worktree directories to the trash instead of `rm -rf`,
               # which is noticeably slower on large node_modules and target trees.
-              git config --replace-all wt.remover "${pkgs.trash-cli}/bin/trash"
+              # .git/config is not a GC root and the delete hook runs `nix store gc`,
+              # so point the config at a GC root for trash-cli rather than its store path.
+              trash_root="$(git rev-parse --path-format=absolute --git-common-dir)/git-wt-trash-cli"
+              if nix-store --add-root "$trash_root" --indirect --realise ${pkgs.trash-cli} >/dev/null 2>&1; then
+                quoted_root=''${trash_root//\'/\'\\\'\'}
+                trash="'$quoted_root/bin/trash'"
+                git config --replace-all wt.remover "$trash"
 
-              # Free the worktree's direnv/nix state before it's deleted.
-              git config --replace-all wt.deletehook "direnv revoke .envrc || true; ${pkgs.trash-cli}/bin/trash .direnv || true; nix store gc || true"
+                # Free the worktree's direnv/nix state before it's deleted.
+                git config --replace-all wt.deletehook "direnv revoke .envrc || true; $trash .direnv || true; nix store gc || true"
+              fi
+              unset trash_root quoted_root trash
             '';
           };
         }
