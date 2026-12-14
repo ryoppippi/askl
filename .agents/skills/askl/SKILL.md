@@ -30,10 +30,9 @@ invalid config file).
 
 ## Fixing a reported issue
 
-1. Read the diagnostic: `<file>:<line> error <message> (<rule>)`.
-2. Open `<file>` at `<line>` and address `<message>` directly — every rule
-   message states exactly what must change.
-3. Re-run `askl` to confirm the fix and check for any remaining issues.
+Each diagnostic reads `<file>:<line> error <message> (<rule>)`, and the
+message states what must change at that line. The work is done when `askl`
+reports no remaining issues.
 
 Common fixes:
 
