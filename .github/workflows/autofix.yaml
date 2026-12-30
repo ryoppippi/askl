@@ -22,8 +22,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-nix-cache
       - name: Install dependencies
-        # postinstall regenerates nix/bun.nix from bun.lock.
-        run: nix develop --command bun install --frozen-lockfile
+        run: nix develop --command pnpm install --frozen-lockfile
       - name: Format
         # Unfixable errors are reported by the CI workflow; this job only pushes what can be fixed.
         continue-on-error: true

@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-nix-cache
       - name: Install dependencies
-        run: nix develop --command bun install --frozen-lockfile
+        run: nix develop --command pnpm install --frozen-lockfile
       - name: Check
         run: nix develop --command bun run check
       - name: Build

@@ -2,8 +2,12 @@
   lib,
   stdenvNoCC,
   versionCheckHook,
-  # Not in nixpkgs — pass bun2nix.packages.${system}.default from the flake.
-  bun2nix,
+  darwin,
+  bun,
+  nodejs,
+  pnpm,
+  pnpmConfigHook,
+  fetchPnpmDeps,
 }:
 let
   packageJson = lib.importJSON ./package.json;
@@ -12,42 +16,39 @@ let
     root = ./.;
     fileset = lib.fileset.unions [
       ./package.json
-      ./bun.lock
+      ./pnpm-lock.yaml
       ./src
     ];
   };
 in
-stdenvNoCC.mkDerivation {
+stdenvNoCC.mkDerivation (finalAttrs: {
   pname = packageJson.name;
   inherit (packageJson) version;
   inherit src;
 
-  nativeBuildInputs = [ bun2nix.hook ];
-
-  bunDeps = bun2nix.fetchBunDeps {
-    bunNix = ./nix/bun.nix;
-  };
-
-  # Same as `bun run build`: compile a standalone, dependency-free binary
-  # rather than shipping node_modules alongside a JS entry point.
-  bunBuildFlags = [
-    "src/cli/index.ts"
-    "--compile"
-    "--define"
-    "import.meta.vitest=undefined"
-    "--outfile"
-    packageJson.name
-  ];
-  # Only "dependencies" are needed to compile the binary.
-  bunInstallFlags = [
-    "--linker=isolated"
-    "--production"
+  nativeBuildInputs = [
+    bun
+    nodejs
+    pnpm
+    pnpmConfigHook
   ]
-  ++ lib.optionals stdenvNoCC.hostPlatform.isDarwin [ "--backend=symlink" ];
-  # postinstall regenerates nix/bun.nix, which is pointless (and fails) in
-  # the sandbox.
-  dontRunLifecycleScripts = true;
-
+  ++ lib.optional stdenvNoCC.hostPlatform.isDarwin darwin.autoSignDarwinBinariesHook;
+  pnpmDeps = fetchPnpmDeps {
+    inherit (finalAttrs) pname src;
+    fetcherVersion = 4;
+    hash = "sha256-Az+LzGmWnNA6+W/JwnxHh2zZmj+fTUrKVt5pVln7TFA=";
+  };
+  buildPhase = ''
+    runHook preBuild
+    bun run build
+    runHook postBuild
+  '';
+  installPhase = ''
+    runHook preInstall
+    install -Dm755 askl "$out/bin/askl"
+    runHook postInstall
+  '';
+  versionCheckProgramArg = "--version";
   doInstallCheck = true;
   nativeInstallCheckInputs = [ versionCheckHook ];
 
@@ -57,4 +58,4 @@ stdenvNoCC.mkDerivation {
     mainProgram = builtins.head (builtins.attrNames packageJson.bin);
     platforms = import ./nix/systems.nix;
   };
-}
+})

@@ -178,7 +178,7 @@ The Nix development shell provides Bun:
 
 ```sh
 nix develop
-bun install --frozen-lockfile
+pnpm install --frozen-lockfile
 bun run check
 ```
 
